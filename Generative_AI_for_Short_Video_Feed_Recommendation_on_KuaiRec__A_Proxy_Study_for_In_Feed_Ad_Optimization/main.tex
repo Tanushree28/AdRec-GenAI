@@ -1,0 +1,545 @@
+%% =====================================================================
+%% IEEE BigData submission — Generative Semantic Enhancement on KuaiRec
+%%
+%% Format: IEEE conference (two-column). IEEE BigData regular papers are
+%% limited to 10 pages including references; short papers to 6 pages.
+%% Review is single-blind, so author names ARE included below.
+%%
+%% >>> ACTION REQUIRED: fill in the author block on lines ~40-70. <<<
+%% =====================================================================
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{url}
+
+\def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
+    T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
+
+\begin{document}
+
+\title{Generative Semantic Enhancement for Short-Video\\
+Feed Recommendation: A Converged Study on KuaiRec}
+
+%% ---------------------------------------------------------------------
+%% AUTHOR BLOCK — REPLACE PLACEHOLDERS BEFORE SUBMITTING
+%% IEEE BigData is single-blind; real names and affiliations are required.
+%% ---------------------------------------------------------------------
+\author{
+\IEEEauthorblockN{Sujan Akena}
+\IEEEauthorblockA{\textit{Department of Computer Science} \\
+\textit{Institution Name}\\
+Overland Park, Kansas, USA \\
+email@domain.edu}
+\and
+\IEEEauthorblockN{Second Author}
+\IEEEauthorblockA{\textit{Department} \\
+\textit{Institution Name}\\
+City, Country \\
+email@domain.edu}
+\and
+\IEEEauthorblockN{Third Author}
+\IEEEauthorblockA{\textit{Department} \\
+\textit{Institution Name}\\
+City, Country \\
+email@domain.edu}
+}
+
+\maketitle
+
+\begin{abstract}
+Short-video platforms such as TikTok, Instagram Reels, and Kuaishou have become dominant channels for digital content consumption. Existing frameworks built on the KuaiRec dataset rely predominantly on ID-based and hand-crafted features, limiting their ability to capture content-level semantic relationships---particularly for long-tail items with sparse interaction histories. We propose the Generative Semantic Enhancement (GSE) framework, which integrates large language model (LLM) representations into standard recommendation pipelines. GSE constructs semantic embeddings for both items and users from video metadata and interaction histories, combining them with traditional ID features. User profiles are enriched through Mistral-7B-generated two-sentence summaries, replacing raw item-concatenation approaches that overflow the 128-token encoder limit. We evaluate six variants across two architectures on the full KuaiRec \textit{big\_matrix} (7,176 users $\times$ 10,727 items), training all models to convergence (40 epochs with early stopping) and reporting paired bootstrap significance tests against random and popularity heuristics. On the regression track, generative summarization reduces watch-ratio MSE by 10.4\% relative to the ID-only baseline, with the generative variant outperforming raw concatenation by a further 1.8\%. On the sequential ranking track, generative profiles improve Hit@10 by 13.2\% over raw concatenation ($p = 0.008$), though the overall gain over the ID-only Transformer is not statistically significant. We further report a negative result: neither popularity-weighted negative sampling nor post-hoc score debiasing improves long-tail coverage, and all neural variants remain below a trivial popularity heuristic. We argue this reflects a structural property of KuaiRec's head-concentrated leave-one-out protocol rather than a defect of semantic enhancement, and we release full analysis code.
+\end{abstract}
+
+\begin{IEEEkeywords}
+short-video recommendation, large language models, generative semantic enhancement, popularity bias, user profile summarization
+\end{IEEEkeywords}
+
+\section{Introduction}
+The rapid growth of short-video platforms such as TikTok, Instagram Reels, and Kuaishou has established feed-based recommendation as the central mechanism for digital content distribution \cite{covington2016youtube}. In these environments, the recommendation system must continuously select the most appropriate next video from a large candidate pool to maximize user engagement while maintaining long-term user satisfaction. At the same time, the system must avoid overexposure to a limited set of popular items.
+
+This challenge is particularly complex because short-video recommendation is inherently a sequential decision-making process, where early recommendations influence subsequent user interactions and future feedback. Moreover, excessive bias toward popular content can exacerbate the Matthew effect, leading to disproportionate exposure of already popular items and marginalization of less visible but potentially valuable content \cite{abdollahpouri2019managing}.
+
+Most publicly available recommendation datasets are limited to flat impression--click records with sparse content features. These datasets are suitable for click-through rate (CTR) prediction but fail to capture the sequential, interactive, and semantically rich characteristics of short-video recommendation. In contrast, the KuaiRec dataset \cite{gao2022kuairec} provides fully observed user--item interaction matrices, \textit{watch\_ratio} labels, sequential interaction logs, and rich textual metadata. These properties make it well suited for studying recommendation problems that involve semantic representation learning and long-term behavior modeling.
+
+Existing studies have demonstrated that KuaiRec supports reliable offline evaluation, and prior work such as DORL \cite{gao2023alleviating} has validated its effectiveness for long-term reward optimization and popularity bias mitigation. However, most existing approaches rely on ID-based representations or manually engineered features, which limit their ability to capture rich semantic information.
+
+To address these limitations, this paper introduces LLM-based semantic representation learning into the KuaiRec framework. We construct semantic embeddings for items using video metadata and generate user representations from interaction histories. These representations are integrated into standard recommendation models, enabling direct comparison with traditional ID-based approaches under a unified evaluation setting. Our contributions are:
+
+\begin{itemize}
+\item We propose the Generative Semantic Enhancement (GSE) framework and show that an LLM summarization step resolves a concrete 128-token truncation bottleneck that silently degrades raw concatenation profiles.
+\item We evaluate six model variants \textit{trained to convergence} on the full KuaiRec \textit{big\_matrix}, and show that conclusions drawn from short training schedules can invert the true ordering of representation strategies.
+\item We report paired bootstrap significance tests against random and popularity heuristics, and provide head/tail segmented results.
+\item We report a negative result: two standard popularity-debiasing interventions both fail on this benchmark, which we argue is a property of the evaluation protocol rather than of the models.
+\end{itemize}
+
+\section{Related Work}
+Research in recommendation systems has developed along several key directions, including ID-based collaborative filtering, content and semantic-based modeling, and emerging large language model (LLM)-based recommendation methods.
+
+\subsection{ID-Based Recommendation Models}
+Traditional recommendation systems primarily rely on user IDs and item IDs for modeling. Methods such as Matrix Factorization (MF) and Neural Collaborative Filtering (NCF) learn latent representations from user--item interaction data, while sequential models such as GRU4Rec \cite{hidasi2016session} and SASRec \cite{kang2018sasrec} leverage user behavior sequences to model dynamic interests \cite{li2024survey}. Hybrid feature-interaction architectures including Wide \& Deep \cite{cheng2016wide} and DeepFM \cite{guo2017deepfm} extend this line by jointly modeling memorization and generalization over sparse categorical features. Although these methods achieve strong performance, they are fundamentally built upon discrete ID representations, lacking the semantic information of item content itself, and exhibit significant limitations in cold-start and semantic generalization scenarios \cite{zhang2025coldstart}.
+
+\subsection{Content and Semantic-Based Approaches}
+To address the limitations of ID-based methods, content-based approaches introduce auxiliary information such as text, images, and metadata to enhance item representations. Modeling techniques for textual information have evolved from traditional representations such as TF-IDF to neural embeddings and pre-trained language model representations. Sentence-BERT \cite{reimers2019sentence} and the MiniLM family \cite{wang2020minilm} have advanced the application of dense semantic representations in recommendation tasks. While these methods improve model generalization, they still face limitations in effectively integrating user behavior dynamics with deep semantic features.
+
+\subsection{LLM-Based Recommendation Systems}
+Large language models have introduced new paradigms for recommendation, including generative user profiling and item semantic embedding learning \cite{chen2024llm}. P5 \cite{geng2022p5} reformulates diverse recommendation tasks as a unified text-to-text problem, while TALLRec \cite{bao2023tallrec} demonstrates that instruction tuning can align an LLM with recommendation objectives using limited supervision. EmbSum \cite{zhang2024embsum} and LettinGo \cite{wang2025lettingo} specifically explore summarization-based user and content profiling.
+
+We note that reported metrics across this literature are not directly comparable without matching the evaluation protocol. TALLRec, for example, reports performance on a binary like/dislike classification formulation, whereas this paper evaluates full-catalogue next-item ranking over 10,727 candidates. Hit rates from the two protocols differ by orders of magnitude for reasons unrelated to model quality, and we therefore compare against protocol-matched heuristic baselines (Section~\ref{sec:heuristics}) rather than against published numbers obtained under different formulations.
+
+\subsection{Research Gap}
+Despite these advances, there is limited work that combines large-scale sequential datasets such as KuaiRec, LLM-based semantic representations, and standard recommendation architectures under a converged, significance-tested offline evaluation. This paper addresses that gap.
+
+\section{Motivation and Problem Analysis}
+Short-video recommendation systems operate in a highly dynamic environment where user attention is limited and content supply is vast. Designing effective models in this setting presents several challenges.
+
+\subsection{Limitations of ID-Based Representations}
+Most industrial recommendation systems rely primarily on user and item IDs. Although this representation is highly effective at learning historical interaction patterns, it inherently lacks semantic information, making it difficult to generalize to new items, long-tail items, or samples with few interactions.
+
+\subsection{Popularity Bias and the Matthew Effect}
+Models tend to repeatedly recommend popular content that has already received high exposure, resulting in pronounced popularity bias. Over time this amplifies the Matthew effect, where popular items continuously receive more exposure while long-tail content struggles to enter recommendation results \cite{abdollahpouri2019managing}.
+
+\subsection{Sequential and Long-Term Dependencies}
+Short-video recommendation exhibits clear sequential characteristics, where each recommendation influences subsequent viewing behavior. Many existing methods still treat individual interactions as independent events, failing to model temporal dependencies.
+
+\subsection{Weak User Representation}
+Existing user representations rely on sparse interaction histories or ID embeddings. Although these reflect part of a user's preferences, they struggle to capture multi-level interest structures and semantic patterns such as themes, styles, and pacing.
+
+\subsection{Motivation}
+To address these challenges, we introduce LLM-based semantic representations into the pipeline. By encoding item metadata and user interaction histories into dense embeddings, we aim to improve generalization and enhance the representation capacity of recommendation models. We note in advance that our long-tail motivation is \textit{not} borne out by our results; Section~\ref{sec:segmented} reports this directly.
+
+\section{Problem Formulation and Learning Framework}
+We formulate short-video recommendation as a supervised learning problem, using the user's \textit{watch\_ratio} as the primary prediction target for the regression track and next-item identity as the target for the ranking track.
+
+\subsection{Task Definition}
+Let $U$ denote the set of users and $I$ the set of items (videos). For any user $u \in U$ and item $i \in I$, let $y_{u,i}$ represent the observed interaction signal, denoted \textit{watch\_ratio}. The dataset is a set of triples $D=\{(u,i,y_{u,i})\}$. Our goal is to learn $f(u,i) \rightarrow \hat{y}_{u,i}$, where $\hat{y}_{u,i}$ is the predicted \textit{watch\_ratio}.
+
+\subsection{User and Item Representations}
+We consider both ID-based and semantic-based representations, written uniformly as:
+\begin{equation}
+    h_u = [e_u^{id}; e_u^{sem}], \quad h_i = [e_i^{id}; e_i^{sem}]
+\end{equation}
+where $e_u^{id}$ and $e_i^{id}$ denote learnable ID embeddings and $e_u^{sem}$, $e_i^{sem}$ denote semantic embeddings encoded by a language model. We define six variants: A1 (Baseline MLP, ID-only), B1 (LLM-MLP, raw user profiles), B1-Gen (LLM-MLP, Mistral-7B generative profiles), A2 (ID-Transformer), B2 (LLM-Transformer, raw profiles), and B2-Gen (LLM-Transformer, generative profiles).
+
+\subsection{Learning Objective}
+For the MLP track we minimize Mean Squared Error:
+\begin{equation}
+    L_{MSE} = \frac{1}{|B|} \sum_{(u,i) \in B} (y_{u,i} - \hat{y}_{u,i})^2
+\end{equation}
+where $B$ denotes a training batch. For the Transformer track we use the InfoNCE contrastive loss \cite{oord2018cpc} for sequential next-item ranking:
+\begin{equation}
+L_{\text{InfoNCE}} = -\log
+\frac{\exp(z_{\text{pos}})}{\exp(z_{\text{pos}}) + \sum_{j \in \mathcal{N}} \exp(z_j)}
+\end{equation}
+where $z_j = s(h_t, e_j)/\tau$. Here $h_t$ is the Transformer's sequence representation at position $t$, $e_{\text{pos}}$ is the embedding of the ground-truth next item, and $\mathcal{N}$ is the negative pool defined in Section~\ref{sec:negsampling}. Similarity $s(\cdot,\cdot)$ is cosine similarity over L2-normalized embeddings. The temperature $\tau$ is initialized at 0.07 and learned jointly with the model weights. The two loss functions are not comparable across tracks and are evaluated with different metrics.
+
+\section{Method}
+We propose a generative-enhanced short-video recommendation method built on a standard recommendation framework. The method constructs user and item semantic embeddings using a large language model and integrates them into conventional recommendation architectures.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{img/m1.png}
+  \caption{The overall processing flow.}
+  \label{fig:flow}
+\end{figure}
+
+As shown in Fig.~\ref{fig:flow}, the pipeline consists of four stages: data preprocessing, semantic representation construction, model training, and evaluation.
+
+\subsection{Data Preparation and Supervision Setup}
+We construct training and validation samples from the KuaiRec dataset. After preprocessing, the data is organized into item metadata, user interaction histories, and user--item interaction records. To mitigate the impact of outliers, we clip \textit{watch\_ratio} to $[0, 5.0]$ and split into training and validation sets (90\%/10\%) with a fixed random seed of 42.
+
+\subsection{Item-side Semantic Representation}
+We extract the cover text, caption, topic tags, and first- and second-level category information for each video, and organize these fields into a structured textual input using a fixed template:
+\begin{equation}
+\begin{array}{l}
+\texttt{cover: <manual\_cover\_text> |} \\
+\texttt{caption: <caption> |} \\
+\texttt{topics: <topic\_tag> |} \\
+\texttt{category1: <first\_level\_category> |} \\
+\texttt{category2: <second\_level\_category>}
+\end{array}
+\end{equation}
+Missing fields are omitted rather than imputed, ensuring conciseness and determinism. The structured text is fed directly into the pre-trained sentence embedding model \textit{paraphrase-multilingual-MiniLM-L12-v2} (\texttt{sentence-transformers} v5.3.0) without any intermediate generative step \cite{reimers2019sentence}. Following Sentence-BERT and leveraging the MiniLM architecture \cite{wang2020minilm}, this model produces 384-dimensional embeddings via mean pooling, with a maximum sequence length of 128 tokens. The model is used as a frozen encoder without fine-tuning. All item embeddings are generated offline prior to training and stored in float32 (\texttt{normalize\_embeddings=False}).
+
+\subsection{User-side Semantic Representation}
+We sort each user's interacted videos in descending order of \textit{watch\_ratio} and select the top-20 most representative videos. The item-side semantic descriptions of these videos are concatenated into a unified user profile input:
+\begin{equation}
+\text{This user frequently watches: } \langle item1 \rangle;\ \langle item2 \rangle;\ \ldots
+\label{eq:user_profile_template}
+\end{equation}
+Duplicate item descriptions are removed during construction. All users have at least 20 interaction records, and after deduplication each user retains an average of 13.29 unique descriptions.
+
+We then employ \textit{mistralai/Mistral-7B-Instruct-v0.3} to compress this profile. The prompt is: \textit{``You are analyzing a short-video platform user. Based on the following videos they watched most, write a 2-sentence summary of their interests in plain English. Be concise. Videos: \{raw\_profile\}. Summary:''} Generation uses temperature 0.2 and a maximum of 80 new tokens, keeping output within the 128-token encoder limit.
+
+The generated summary is encoded by the same frozen sentence embedding model used on the item side, ensuring user and item representations lie in a unified semantic space. Final user embeddings are 384-dimensional and computed offline prior to training. Generative summaries were produced for all 7,176 users in the \textit{big\_matrix}.
+
+\subsection{Integration with the Recommendation Model}
+\textbf{Track A: ID-Based Baseline.} As a comparison baseline we adopt models using only learnable ID embeddings, consistent with existing KuaiRec research \cite{gao2022kuairec}. For each user--item pair the MLP input is:
+\begin{equation}
+    input_{u,i}^A = [ u^{id} ; v^{id} ]
+\end{equation}
+
+\textbf{Track B: Hybrid ID-Text Model.} The LLM-Enhanced MLP jointly inputs frozen semantic features and learnable ID features:
+\begin{equation}
+    input_{u,i}^B = [ u^{id} ; u^{text} ; v^{id} ; v^{text} ; u^{text} \odot v^{text} ]
+\end{equation}
+where $\odot$ denotes element-wise multiplication (Semantic Interaction). On the Transformer track, LLM embeddings are fused into item input tokens and a \texttt{[USER]} prefix token derived from the user LLM embedding is prepended to the sequence.
+
+\subsection{Model Variants for Ablation Analysis}
+We design six model variants for ablation analysis, summarized in Table~\ref{tab:variants}.
+
+\begin{table*}[t]
+\centering
+\caption{Six model variants for ablation analysis}
+\label{tab:variants}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llllll}
+\toprule
+\textbf{Variant} & \textbf{Architecture} & \textbf{User} & \textbf{Item} & \textbf{Loss} & \textbf{Description} \\
+\midrule
+A1 & MLP & Learnable ID & Learnable ID & MSE & ID-only regression baseline \\
+A2 & Transformer & Learnable ID & Learnable ID & InfoNCE & Sequential ranking baseline \\
+B1 & MLP & ID + raw LLM emb & ID + frozen LLM emb & MSE & LLM-augmented regression (raw profiles) \\
+B1-Gen & MLP & ID + gen. LLM emb & ID + frozen LLM emb & MSE & LLM-augmented regression (Mistral-7B profiles) \\
+B2 & Transformer & LLM prefix (raw) & ID + frozen LLM emb & InfoNCE & LLM-augmented sequential ranking (raw) \\
+B2-Gen & Transformer & LLM prefix (gen.) & ID + frozen LLM emb & InfoNCE & LLM-augmented sequential ranking (generative) \\
+\bottomrule
+\end{tabular}%
+}
+\end{table*}
+
+Models prefixed A are ID-only baselines; models prefixed B use frozen LLM embeddings. The suffix \mbox{-Gen} denotes user profiles generated by Mistral-7B rather than raw item-description concatenation. The two tracks use different loss functions and metrics and are compared within-track only.
+
+\section{Experiments}
+Our experiments address four questions: (1) Do LLM-based semantic embeddings improve prediction accuracy and ranking quality over ID-based models when trained to convergence? (2) Are the observed improvements statistically significant? (3) How do the models compare against trivial heuristic baselines? (4) Does semantic enhancement improve long-tail coverage?
+
+\subsection{Experimental Setup}
+We conduct experiments on the KuaiRec dataset \cite{gao2022kuairec}, using the full \textit{big\_matrix} (7,176 users $\times$ 10,727 items, 926,229 interactions after preprocessing). This is a 5.1$\times$ increase in users and a 3.2$\times$ increase in catalogue size over the \textit{small\_matrix}, and addresses the concern that small-scale evaluation cannot support conclusions about real-world behavior.
+
+\textbf{Track A (ID baselines):} A1 is a baseline MLP; A2 is an ID-only Transformer encoder. Both use only learnable ID embeddings.
+
+\textbf{Track B (LLM-augmented):} B1 and B1-Gen are LLM-enhanced MLPs using frozen 384-dimensional sentence embeddings. B2 and B2-Gen are LLM-Transformers that fuse LLM embeddings into item input tokens and prepend a \texttt{[USER]} prefix token.
+
+The -Gen variants replace raw user profiles (top-20 item descriptions concatenated, avg.\ 583 tokens) with 2-sentence Mistral-7B summaries (avg.\ 126 characters, $\sim$60 tokens), fully within the encoder's 128-token limit.
+
+Both Transformer variants use 1 attention head, 1 block, and hidden dimension 32. All models are trained to convergence for up to 40 epochs using Adam (lr = 0.001) with early stopping on validation loss, with a batch size of 512 for MLPs and 32 for Transformers. Sequences are trimmed to the most recent 150 interactions per user (mean length 129.1). To limit head-item domination we downsample the top 1\% most frequent items with keep probability 0.3. We use a 90/10 train/validation split with random seed 42.
+
+Ranking is evaluated leave-one-out: the final interaction of each user is held out and scored against the full catalogue of 10,727 items. We report Hit@10 and NDCG@10 over all 7,176 users.
+
+\subsection{Negative Sampling}
+\label{sec:negsampling}
+For each position in a training sequence we draw one negative item by rejection sampling from a dampened popularity distribution $p_i \propto f_i^{\alpha}$, where $f_i$ is the corpus frequency of item $i$ and $\alpha$ is a tunable exponent. Candidates already present in the user's history and the padding token are rejected. Our main configuration uses $\alpha = 0$, which reduces to uniform sampling over the unseen catalogue; Section~\ref{sec:debias} evaluates $\alpha = 0.75$, the word2vec convention \cite{mikolov2013distributed}.
+
+Within the loss, all negatives sampled across a batch are pooled and shared: every positive position is contrasted against the entire pooled set rather than against its own negative alone. With batch size 32 and maximum sequence length 150, the denominator of Equation~3 therefore contains up to 4{,}800 negative candidates per positive. This in-batch sharing yields a substantially harder contrastive objective than one-negative-per-positive sampling, while remaining tractable at the catalogue sizes considered here.
+
+\subsection{Regression Performance}
+
+\begin{table}[!t]
+\centering
+\caption{MLP Regression Results (trained to convergence)}
+\label{tab:regression}
+\setlength{\tabcolsep}{3pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lcccc}
+\toprule
+Metric & A1 & B1 (raw) & B1-Gen (gen.) & vs A1 \\
+\midrule
+Val MSE      & 2.8920 & 2.6377 & \textbf{2.5908} & \textbf{-10.4\%} \\
+Val RMSE     & 1.7006 & 1.6241 & \textbf{1.6096} & \textbf{-5.4\%} \\
+Best Epoch   & 6 & 8 & 4 & --- \\
+Epochs Run   & 11 & 13 & 9 & --- \\
+vs A1 (MSE)  & --- & -8.8\% & -10.4\% & --- \\
+User Profile & ID only & Raw (583 tok) & Mistral-7B ($\sim$60 tok) & --- \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+We compare A1, B1, and B1-Gen on MSE and RMSE. As shown in Table~\ref{tab:regression} and Fig.~\ref{fig:regression}, both LLM-enhanced variants outperform the ID-only baseline, and the ordering is monotonic: A1 (2.8920) $>$ B1 (2.6377) $>$ B1-Gen (2.5908). Raw semantic concatenation alone yields an 8.8\% MSE reduction, and generative summarization contributes a further 1.8\%, for a total 10.4\% reduction over the baseline.
+
+Notably, this monotonic ordering does not appear under short training. In a 5-epoch regime the raw variant B1 \textit{underperforms} A1, and only the generative variant recovers. Convergence is therefore a prerequisite for observing the benefit of semantic features, and short-schedule comparisons can invert the apparent ranking of representation strategies. We regard this as a methodological finding in its own right: reporting representation ablations before convergence risks drawing the opposite conclusion from the correct one.
+
+\begin{figure}[!t]
+  \centering
+  \includegraphics[width=\columnwidth]{img/fig2_mlp_regression.png}
+  \caption{A1 (Baseline MLP), B1 (LLM-MLP, raw profiles), and B1-Gen (LLM-MLP, Mistral-7B generative profiles) on regression metrics MSE and RMSE (lower is better), KuaiRec \textit{big\_matrix} validation set (7,176 users, 10,727 items), trained to convergence. Both LLM variants beat the baseline; B1-Gen achieves the lowest error.}
+  \label{fig:regression}
+\end{figure}
+
+\subsection{Sequential Ranking Performance}
+
+\begin{table}[!t]
+\centering
+\caption{Transformer Sequential Ranking Results (trained to convergence, InfoNCE loss)}
+\label{tab:transformer_ranking}
+\setlength{\tabcolsep}{4pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lccc}
+\toprule
+\textbf{Metric} & \textbf{A2 ID-Trans.} & \textbf{B2 (raw)} & \textbf{B2-Gen (gen.)} \\
+\midrule
+Hit@10           & 0.01115 & 0.01157 & \textbf{0.01310} \\
+NDCG@10          & 0.00484 & 0.00569 & \textbf{0.00632} \\
+Hit@10 95\% CI   & [.0086,\,.0135] & [.0092,\,.0141] & [.0106,\,.0159] \\
+Best Val InfoNCE & 0.9053 & 1.0334 & 0.9749 \\
+Best Epoch       & 40 & 40 & 40 \\
+vs A2 (Hit@10)   & --- & +3.8\% & +17.5\% \\
+User signal      & None & LLM prefix (raw) & LLM prefix (gen.) \\
+Item signal      & ID only & ID + frozen LLM & ID + frozen LLM \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+Under convergence, the three sequential variants separate monotonically: A2 (0.01115) $<$ B2 (0.01157) $<$ B2-Gen (0.01310) on Hit@10, with the same ordering on NDCG@10 (0.00484 $<$ 0.00569 $<$ 0.00632), as shown in Table~\ref{tab:transformer_ranking}. Generative user summaries improve Hit@10 by 13.2\% over raw concatenation and 17.5\% over the ID-only Transformer.
+
+Section~\ref{sec:segmented} shows that only the B2 $\rightarrow$ B2-Gen contrast is statistically significant; the A2 $\rightarrow$ B2 contrast is not. We therefore claim evidence for the value of \textit{generative} profile compression over raw concatenation, but we do not claim that semantic augmentation alone significantly improves sequential ranking at this scale. This is a weaker claim than short-schedule experiments would suggest: in a 5-epoch regime we previously measured an apparent 220\% gain over the ID baseline, which proved to be an artifact of non-convergence and does not survive training to completion.
+
+We further caution that validation InfoNCE loss is \textit{anti-correlated} with held-out ranking quality across these variants: A2 attains the lowest validation loss but the worst Hit@10. Validation loss is computed against in-batch negatives at sequence positions, whereas Hit@10 ranks against the full catalogue. We report both for completeness but base all claims on the ranking metrics.
+
+\subsection{Ablation Study}
+
+\begin{table}[!t]
+\centering
+\caption{Full Ablation Summary --- All Six Variants}
+\label{tab:full_ablation}
+\setlength{\tabcolsep}{3pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{llccl}
+\toprule
+\textbf{Variant} & \textbf{Track} & \textbf{Val Loss} & \textbf{Hit@10} & \textbf{User Profile Type} \\
+\midrule
+A1     & MLP (MSE)   & 2.8920 & ---     & ID only \\
+B1     & MLP (MSE)   & 2.6377 & ---     & Raw concat (583 tok, 78\% trunc.) \\
+B1-Gen & MLP (MSE)   & \textbf{2.5908} & ---     & Mistral-7B summary ($\sim$60 tok) \\
+A2     & Transformer & 0.9053 & 0.01115 & ID only \\
+B2     & Transformer & 1.0334 & 0.01157 & Raw concat LLM prefix \\
+B2-Gen & Transformer & 0.9749 & \textbf{0.01310} & Mistral-7B LLM prefix \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+Table~\ref{tab:full_ablation} summarizes all six variants; Fig.~\ref{fig:ablation} visualizes the MLP track. Generative summarization produces concise, information-dense user profiles that improve both regression and ranking, whereas unprocessed long texts exceed the token limit and lose information. Within-track, the generative variant is best on both tracks.
+
+\begin{figure}[!t]
+  \centering
+  \includegraphics[width=\columnwidth]{img/fig3_ablation.png}
+  \caption{Ablation study: best validation loss per MLP variant, trained to convergence. Lower is better.}
+  \label{fig:ablation}
+\end{figure}
+
+\subsection{Comparison Against Heuristic Baselines}
+\label{sec:heuristics}
+
+\begin{table}[!t]
+\centering
+\caption{Heuristic baselines vs.\ neural variants. Identical protocol: leave-one-out, top-10, full catalogue of 10,727 items, 7,176 users.}
+\label{tab:heuristics}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lccc}
+\toprule
+\textbf{Model} & \textbf{Hit@10} & \textbf{NDCG@10} & \textbf{vs Random} \\
+\midrule
+Random                  & 0.00095 & 0.00044 & 1.0$\times$ \\
+\textbf{Popularity}     & \textbf{0.05867} & \textbf{0.02943} & \textbf{61.7$\times$} \\
+A2 ID-Transformer       & 0.01115 & 0.00484 & 11.7$\times$ \\
+B2 LLM-Transformer      & 0.01157 & 0.00569 & 12.2$\times$ \\
+B2-Gen LLM-Transformer  & 0.01310 & 0.00632 & 13.8$\times$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+All neural variants outperform random ranking by 11.7--13.8$\times$ ($p < 0.0001$, paired bootstrap), confirming that meaningful learning occurs. However, a trivial popularity heuristic that recommends the ten globally most-frequent items to every user achieves Hit@10 of 0.0587, outperforming the best neural variant by 4.5$\times$ (Table~\ref{tab:heuristics}). We report this directly rather than omitting it.
+
+This gap is a property of the evaluation setting as much as of the models. KuaiRec's \textit{big\_matrix} is heavily head-concentrated: the top 1\% of items account for 12.2\% of interactions and the top 10\% for 74.0\%. Under leave-one-out evaluation the held-out target is drawn from this same skewed distribution, so a static popularity list is an unusually strong baseline. A personalized model that spreads probability mass across the catalogue is penalized relative to one that always guesses the head. Section~\ref{sec:debias} shows that explicitly correcting for this does not close the gap.
+
+\subsection{Segmented Performance and Statistical Significance}
+\label{sec:segmented}
+
+\begin{table}[!t]
+\centering
+\caption{Head vs.\ tail Hit@10. Head users are those whose held-out target lies in the top 20\% of items by frequency (6,213 users); tail users are the remainder (963 users).}
+\label{tab:headtail}
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{lccc}
+\toprule
+\textbf{Model} & \textbf{Overall} & \textbf{Head} & \textbf{Tail} \\
+\midrule
+Random                 & 0.00095 & 0.00099 & 0.00070 \\
+Popularity             & 0.05867 & 0.06776 & 0.00000 \\
+A2 ID-Transformer      & 0.01115 & 0.01288 & 0.00000 \\
+B2 LLM-Transformer     & 0.01157 & 0.01320 & 0.00104 \\
+B2-Gen LLM-Transformer & 0.01310 & 0.01497 & 0.00104 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[!t]
+\centering
+\caption{Paired bootstrap significance on Hit@10 (10,000 resamples).}
+\label{tab:significance}
+\setlength{\tabcolsep}{3pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Comparison} & \textbf{$\Delta$ Hit@10} & \textbf{95\% CI} & \textbf{$p$} & \textbf{Sig.} \\
+\midrule
+A2 $\rightarrow$ B2            & +0.00042 & [-0.0031, +0.0038] & 0.816 & No \\
+\textbf{B2 $\rightarrow$ B2-Gen} & \textbf{+0.00153} & \textbf{[+0.0004, +0.0026]} & \textbf{0.008} & \textbf{Yes} \\
+A2 $\rightarrow$ B2-Gen        & +0.00195 & [-0.0017, +0.0054] & 0.301 & No \\
+Random $\rightarrow$ A2        & +0.01020 & [+0.0079, +0.0127] & $<$0.0001 & Yes \\
+Popularity $\rightarrow$ A2    & -0.04752 & [-0.0534, -0.0417] & $<$0.0001 & Yes \\
+Popularity $\rightarrow$ B2-Gen & -0.04557 & [-0.0516, -0.0394] & $<$0.0001 & Yes \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+The generative summarization step yields a statistically significant improvement over raw concatenation ($\Delta = +0.00153$, 95\% CI $[+0.0004, +0.0026]$, $p = 0.008$), directly addressing whether generative compression contributes beyond raw profile text (Table~\ref{tab:significance}). The broader A2 $\rightarrow$ B2-Gen contrast is directionally consistent but not significant ($p = 0.301$); at a base hit rate near 1\%, the paired test lacks power to resolve a difference of this size, and we do not claim it.
+
+\begin{figure}[!t]
+  \centering
+  \includegraphics[width=\columnwidth]{img/fig5_head_tail.png}
+  \caption{Head vs.\ tail Hit@10 across heuristics and neural variants. Every method, including the popularity heuristic, scores approximately zero on tail targets.}
+  \label{fig:headtail}
+\end{figure}
+
+The segmented analysis in Table~\ref{tab:headtail} and Fig.~\ref{fig:headtail} produces a result that runs against our original motivation. We motivated semantic enhancement partly by its expected benefit for long-tail items with sparse interaction histories. In practice, \textit{every} model---including the popularity heuristic---achieves approximately zero Hit@10 on tail targets. The LLM variants reach 0.00104 against 0.00000 for the ID-only Transformer, but this corresponds to a single additional hit among 963 tail users and is not statistically meaningful.
+
+We therefore withdraw the cold-start and long-tail claims associated with this framing. Under leave-one-out evaluation on KuaiRec, tail targets are effectively unrecoverable for every method we tested, and we found no evidence that semantic representations change this. Establishing whether LLM semantics help cold-start items requires an evaluation protocol built for that purpose---for example item-cold-start splits in which held-out items have no training interactions at all---which KuaiRec's fully-observed design does not naturally support.
+
+\subsection{Attempted Popularity Debiasing: A Negative Result}
+\label{sec:debias}
+
+\begin{table}[!t]
+\centering
+\caption{Effect of popularity-weighted negative sampling ($\alpha = 0.75$) on Hit@10, relative to the uniform-sampling configuration ($\alpha = 0$).}
+\label{tab:debias}
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{lccc}
+\toprule
+\textbf{Model} & \textbf{Uniform} & \textbf{Pop-weighted} & \textbf{Change} \\
+\midrule
+A2 ID-Transformer      & 0.01115 & 0.00390 & $-65\%$ \\
+B2 LLM-Transformer     & 0.01157 & 0.00139 & $-88\%$ \\
+B2-Gen LLM-Transformer & 0.01310 & 0.00153 & $-88\%$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Given that all variants underperform a popularity heuristic while achieving near-zero tail coverage, we tested two standard corrections. Neither worked, and we report both.
+
+\textbf{Popularity-weighted negative sampling.} Under uniform negative sampling, popular items appear frequently as positives but are rarely presented as negatives, so their embeddings can become generic high-scoring attractors. We retrained all three Transformer variants with negatives drawn from a dampened popularity distribution ($p_i \propto f_i^{0.75}$, following word2vec \cite{mikolov2013distributed}), forcing the model to discriminate targets from popular decoys.
+
+The intervention degraded overall performance substantially (Table~\ref{tab:debias}). Tail Hit@10 rose only from 0.00000 to 0.00104 for A2 and was unchanged for the LLM variants. The intervention also inverted the model ordering: under popularity-weighted negatives the ID-only A2 significantly \textit{outperforms} both LLM variants ($p = 0.005$), the reverse of the uniform-sampling result.
+
+\textbf{Post-hoc score debiasing.} We separately swept a post-hoc correction dividing each item score by $f_i^{\beta}$ for $\beta \in [0, 3]$. Any $\beta \geq 0.1$ raises tail Hit@10 from 0.00000 to approximately 0.0066 while driving head Hit@10 to 0.00000, with overall Hit@10 falling roughly an order of magnitude. The exchange rate between head and tail accuracy is strictly unfavorable at every setting tested.
+
+We conclude that head concentration is a structural property of the KuaiRec leave-one-out protocol rather than a correctable training artifact. Because held-out targets follow the same head-skewed distribution as the training data, any mechanism that suppresses head items suppresses correct predictions in proportion. We report these results because presenting only the uniform-sampling configuration would misrepresent the robustness of the ranking.
+
+\section{Discussion}
+Several key takeaways emerge from our findings.
+
+\begin{itemize}
+    \item \textbf{Convergence changes the conclusion.} At 5 epochs the raw LLM-MLP (B1) underperformed the ID baseline, and the LLM-Transformer appeared to gain 220\% Hit@10. Neither survives training to convergence on the full matrix: B1 now beats A1 by 8.8\%, and the Transformer gain falls to 17.5\% and loses significance. Short-schedule comparisons of representation strategies can invert the true ordering.
+
+    \item \textbf{Generative summarization is the robust contribution.} Raw user profiles (583 tokens) are 78\% truncated by the 128-token encoder limit. Mistral-7B summaries ($\sim$60 tokens) fit entirely within it, improving MSE by 1.8\% over raw concatenation and Hit@10 by 13.2\% ($p = 0.008$). This is the only contrast that is directionally consistent across both tracks and statistically significant on the ranking track.
+
+    \item \textbf{Absolute ranking performance remains below a popularity heuristic.} All neural variants beat random by 11.7--13.8$\times$ but reach only 22\% of the popularity baseline's Hit@10. Neither popularity-weighted negative sampling nor post-hoc score debiasing closes this gap; both degrade overall accuracy.
+
+    \item \textbf{No evidence for long-tail benefit.} All methods, including the popularity heuristic, score approximately zero Hit@10 on tail targets. We withdraw the cold-start motivation as unsupported by this evaluation and identify item-cold-start splits as the protocol required to test it properly.
+
+    \item \textbf{Scale note.} MSE values ($\sim$2.6--2.9) reflect \textit{watch\_ratio} clipped to $[0, 5.0]$, not normalized to $[0,1]$ as in some prior work, and are not directly comparable to published figures on other scales.
+\end{itemize}
+
+\section{Limitations}
+Several limitations constrain the scope of our conclusions.
+
+First, our ranking evaluation is leave-one-out over a head-concentrated catalogue, which favors popularity-based prediction and compresses the achievable margin between personalized methods. Results may differ under time-based splits or on datasets with flatter item distributions.
+
+Second, both Transformer variants are small (1 block, 1 head, hidden dimension 32). We did not perform a hyperparameter search, so absolute ranking numbers should be read as a controlled comparison between representations rather than as an attempt at state-of-the-art performance.
+
+Third, our semantic encoder is frozen. Fine-tuning the sentence encoder jointly with the recommendation objective may change the relative value of generative versus raw profiles.
+
+Fourth, the significance tests use paired bootstrap resampling over users. At a base hit rate near 1\%, statistical power is limited, and the non-significant contrasts we report should be read as inconclusive rather than as evidence of no effect.
+
+Fifth, all generative summaries come from a single model (Mistral-7B-Instruct-v0.3) at one decoding setting. We did not ablate the choice of summarizer, and the observed benefit may be sensitive to it.
+
+\section{Conclusion}
+This paper investigates generative semantic representations for short-video recommendation on KuaiRec. We construct item-side and user-side LLM semantic representations, integrate them into standard recommendation architectures, and evaluate six variants trained to convergence on the full \textit{big\_matrix} with significance testing against heuristic baselines.
+
+Three findings emerge. First, semantic augmentation improves watch-ratio regression monotonically: raw semantic concatenation reduces MSE by 8.8\% over the ID-only baseline, and generative summarization adds a further 1.8\%, for a total reduction of 10.4\%. Second, generative profile compression significantly outperforms raw concatenation on sequential ranking (+13.2\% Hit@10, $p = 0.008$), confirming that the 128-token truncation bottleneck is a real constraint and that LLM summarization is an effective remedy. Third, and contrary to a natural expectation, semantic augmentation does not produce a statistically significant improvement over the ID-only Transformer at this scale, all variants remain below a trivial popularity heuristic, and no method achieves non-trivial long-tail coverage.
+
+We further report that two standard debiasing interventions---popularity-weighted negative sampling and post-hoc score correction---both degrade overall accuracy without meaningfully improving tail coverage, indicating that head concentration under leave-one-out evaluation on KuaiRec is structural rather than a training artifact.
+
+Future work should pursue item-cold-start evaluation protocols capable of testing the long-tail hypothesis directly, cross-modal fusion strategies beyond concatenation, and evaluation on datasets whose held-out distribution is less head-concentrated than KuaiRec's.
+
+\begin{thebibliography}{99}
+
+\bibitem{gao2022kuairec}
+C. Gao, S. Li, W. Lei, J. Chen, B. Li, P. Jiang, X. He, J. Mao, and T.-S. Chua, ``KuaiRec: A fully-observed dataset and insights for evaluating recommender systems,'' in \textit{Proc. 31st ACM Int. Conf. Information and Knowledge Management (CIKM)}, 2022, pp. 540--550.
+
+\bibitem{gao2023alleviating}
+C. Gao, K. Huang, J. Chen, Y. Zhang, B. Li, P. Jiang, S. Li, Z. Liu, and X. He, ``Alleviating Matthew effect of offline reinforcement learning in interactive recommendation,'' in \textit{Proc. 46th Int. ACM SIGIR Conf. Research and Development in Information Retrieval}, 2023, pp. 238--248.
+
+\bibitem{covington2016youtube}
+P. Covington, J. Adams, and E. Sargin, ``Deep neural networks for YouTube recommendations,'' in \textit{Proc. 10th ACM Conf. Recommender Systems (RecSys)}, 2016, pp. 191--198.
+
+\bibitem{abdollahpouri2019managing}
+H. Abdollahpouri, R. Burke, and B. Mobasher, ``Managing popularity bias in recommender systems with personalized re-ranking,'' in \textit{Proc. 32nd Int. Florida Artificial Intelligence Research Society Conf. (FLAIRS)}, 2019, pp. 413--418.
+
+\bibitem{hidasi2016session}
+B. Hidasi, A. Karatzoglou, L. Baltrunas, and D. Tikk, ``Session-based recommendations with recurrent neural networks,'' in \textit{Proc. Int. Conf. Learning Representations (ICLR)}, 2016.
+
+\bibitem{kang2018sasrec}
+W.-C. Kang and J. McAuley, ``Self-attentive sequential recommendation,'' in \textit{Proc. IEEE Int. Conf. Data Mining (ICDM)}, 2018, pp. 197--206.
+
+\bibitem{cheng2016wide}
+H.-T. Cheng, L. Koc, J. Harmsen, T. Shaked, T. Chandra, H. Aradhye, G. Anderson, G. Corrado, W. Chai, M. Ispir, R. Anil, Z. Haque, L. Hong, V. Jain, X. Liu, and H. Shah, ``Wide \& deep learning for recommender systems,'' in \textit{Proc. 1st Workshop on Deep Learning for Recommender Systems (DLRS)}, 2016, pp. 7--10.
+
+\bibitem{guo2017deepfm}
+H. Guo, R. Tang, Y. Ye, Z. Li, and X. He, ``DeepFM: A factorization-machine based neural network for CTR prediction,'' in \textit{Proc. 26th Int. Joint Conf. Artificial Intelligence (IJCAI)}, 2017, pp. 1725--1731.
+
+\bibitem{geng2022p5}
+S. Geng, S. Liu, Z. Fu, Y. Ge, and Y. Zhang, ``Recommendation as language processing (RLP): A unified pretrain, personalized prompt \& predict paradigm (P5),'' in \textit{Proc. 16th ACM Conf. Recommender Systems (RecSys)}, 2022, pp. 299--315.
+
+\bibitem{bao2023tallrec}
+K. Bao, J. Zhang, Y. Zhang, W. Wang, F. Feng, and X. He, ``TALLRec: An effective and efficient tuning framework to align large language model with recommendation,'' in \textit{Proc. 17th ACM Conf. Recommender Systems (RecSys)}, 2023, pp. 1007--1014.
+
+\bibitem{reimers2019sentence}
+N. Reimers and I. Gurevych, ``Sentence-BERT: Sentence embeddings using Siamese BERT-networks,'' in \textit{Proc. 2019 Conf. Empirical Methods in Natural Language Processing (EMNLP-IJCNLP)}, 2019, pp. 3982--3992.
+
+\bibitem{wang2020minilm}
+W. Wang, F. Wei, L. Dong, H. Cheng, X. Liu, and M. Zhou, ``MiniLM: Deep self-attention distillation for task-agnostic compression of pre-trained transformers,'' in \textit{Advances in Neural Information Processing Systems (NeurIPS)}, 2020.
+
+\bibitem{oord2018cpc}
+A. van den Oord, Y. Li, and O. Vinyals, ``Representation learning with contrastive predictive coding,'' \textit{arXiv preprint arXiv:1807.03748}, 2018.
+
+\bibitem{mikolov2013distributed}
+T. Mikolov, I. Sutskever, K. Chen, G. Corrado, and J. Dean, ``Distributed representations of words and phrases and their compositionality,'' in \textit{Advances in Neural Information Processing Systems (NeurIPS)}, 2013, pp. 3111--3119.
+
+\bibitem{zhang2024embsum}
+C. Zhang \textit{et al.}, ``EmbSum: Leveraging the summarization capabilities of large language models for content-based recommendations,'' in \textit{Proc. 18th ACM Conf. Recommender Systems (RecSys)}, 2024.
+
+\bibitem{wang2025lettingo}
+L. Wang \textit{et al.}, ``LettinGo: Explore user profile generation for recommendation system,'' in \textit{Proc. 31st ACM SIGKDD Conf. Knowledge Discovery and Data Mining (KDD)}, 2025.
+
+\bibitem{li2024survey}
+P. Li, S. A. M. Noah, and H. M. Sarim, ``A survey on deep neural networks in collaborative filtering recommendation systems,'' \textit{arXiv preprint arXiv:2412.01378}, 2024.
+
+\bibitem{zhang2025coldstart}
+W. Zhang, Y. Bei, L. Yang, H. P. Zou, P. Zhou, A. Liu, and P. S. Yu, ``Cold-start recommendation towards the era of large language models (LLMs): A comprehensive survey and roadmap,'' \textit{arXiv preprint arXiv:2501.01945}, 2025.
+
+\bibitem{chen2024llm}
+J. Chen, Z. Liu, X. Huang, C. Wu, Q. Liu, G. Jiang, and E. Chen, ``When large language models meet personalization: Perspectives of challenges and opportunities,'' \textit{World Wide Web}, vol. 27, no. 4, p. 42, 2024.
+
+\end{thebibliography}
+
+\end{document}

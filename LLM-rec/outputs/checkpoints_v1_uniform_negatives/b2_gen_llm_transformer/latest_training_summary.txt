@@ -1,0 +1,43 @@
+KuaiRec Training Summary
+Dataset directory: /content/AdRec-GenAI/kuairec/data
+Users: 7176 | Items: 10728 | Interactions: 926229
+
+Sequence length statistics:
+  avg=129.07 | median=129.00 | min=88 | max=150
+
+Head/tail distribution:
+  Top 1% share: 12.24% (108 items), Top 5% share: 46.76%, Top 10% share: 74.03%
+  Tail <10/<5/<2 share: 1.08% / 0.43% / 0.09%
+  Long-tail ratio (<10 freq): 1.08% | Popularity bias score: 0.35
+
+Personalization snapshot:
+  Unique items in last 100 (avg/median/min/max): 92.97 / 96.00 / 4 / 100
+  Item entropy/Gini: 11.21 bits / 0.78
+
+Data preprocessing steps:
+  Trimmed sequences to last 150 interactions for 7175 users (11454456 interactions removed).
+  Downsampled top 1.0% items (keep_prob=0.3) removing 150121 interactions across 7090 users.
+  Last-30-day interaction ratio: 100.00%
+
+Best epoch (by validation loss):
+  epoch 40 with valid_loss=0.9749, hit_rate@10=0.8966, top1_acc=0.8132
+
+Most interacted items:
+  5066: 1674 interactions
+  5027: 1289 interactions
+  7756: 1200 interactions
+  6233: 1197 interactions
+  7887: 1193 interactions
+  Dominant items: None detected
+
+Training health score: 47.6/100 (Poor).
+Issues detected: popularity collapse, poor diversity, weak ndcg
+
+Evaluation snapshot (latest metrics.json):
+  Hit rate@10: 0.0050 | NDCG: 0.0028 | Coverage: 21.16%
+
+Actionable next steps:
+- Downsample the top 1% most popular items or apply popularity-aware reweighting to break popularity collapse.
+
+Dataset diagnostics: /content/AdRec-GenAI/LLM-rec/outputs/checkpoints/b2_gen_llm_transformer/dataset_diagnostics.json
+Training health JSON: /content/AdRec-GenAI/LLM-rec/outputs/checkpoints/b2_gen_llm_transformer/training_health.json

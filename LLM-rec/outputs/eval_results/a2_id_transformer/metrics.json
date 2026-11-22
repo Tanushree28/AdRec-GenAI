@@ -1,0 +1,283 @@
+{
+  "users_evaluated": 7176,
+  "topk": 10,
+  "hit_rate@k": 0.0039018952062430325,
+  "ndcg@k": 0.001687376833155403,
+  "hit_users": 28,
+  "unique_recommended_items": 4128,
+  "catalog_coverage": 0.38478747203579416,
+  "average_hit_rank": 5.5,
+  "zero_hit_rate": 0.9960981047937569,
+  "recommendation_entropy_bits": 10.337829575319315,
+  "recommendation_gini": 0.6724567194265123,
+  "checkpoint": "/Users/tanushreenepal/Desktop/AdRec-GenAI/LLM-rec/outputs/checkpoints/a2_id_transformer/global_step8080.valid_loss=1.4102/model.pt",
+  "dataset_root": "/Users/tanushreenepal/Desktop/AdRec-GenAI/kuairec/data",
+  "dataset_statistics": {
+    "num_users": 7176,
+    "num_items": 10728,
+    "total_interactions": 926229,
+    "avg_sequence_length": 129.07316053511707,
+    "median_sequence_length": 129.0,
+    "min_sequence_length": 88,
+    "max_sequence_length": 150,
+    "top_items": [
+      {
+        "item_id": "5066",
+        "count": 1674
+      },
+      {
+        "item_id": "5027",
+        "count": 1289
+      },
+      {
+        "item_id": "7756",
+        "count": 1200
+      },
+      {
+        "item_id": "6233",
+        "count": 1197
+      },
+      {
+        "item_id": "7887",
+        "count": 1193
+      },
+      {
+        "item_id": "7825",
+        "count": 1189
+      },
+      {
+        "item_id": "9118",
+        "count": 1181
+      },
+      {
+        "item_id": "9195",
+        "count": 1177
+      },
+      {
+        "item_id": "1448",
+        "count": 1177
+      },
+      {
+        "item_id": "4925",
+        "count": 1176
+      },
+      {
+        "item_id": "2825",
+        "count": 1176
+      },
+      {
+        "item_id": "8017",
+        "count": 1168
+      },
+      {
+        "item_id": "7942",
+        "count": 1162
+      },
+      {
+        "item_id": "7715",
+        "count": 1158
+      },
+      {
+        "item_id": "6533",
+        "count": 1156
+      },
+      {
+        "item_id": "1330",
+        "count": 1149
+      },
+      {
+        "item_id": "5029",
+        "count": 1140
+      },
+      {
+        "item_id": "1422",
+        "count": 1140
+      },
+      {
+        "item_id": "10217",
+        "count": 1138
+      },
+      {
+        "item_id": "4809",
+        "count": 1137
+      }
+    ],
+    "avg_interactions_per_user": 129.07316053511707,
+    "avg_interactions_per_item": 86.33752796420582,
+    "top5_interaction_share": 0.007074924235799138,
+    "top_item_hits_all_users": false,
+    "head_item_distribution": {
+      "top_1_percent": {
+        "count": 108,
+        "share": 0.12240601406347675
+      },
+      "top_5_percent": {
+        "count": 537,
+        "share": 0.4676176194008177
+      },
+      "top_10_percent": {
+        "count": 1073,
+        "share": 0.7402629371354168
+      }
+    },
+    "tail_item_distribution": {
+      "<10": {
+        "item_count": 2855,
+        "interaction_share": 0.010819138679527418
+      },
+      "<5": {
+        "item_count": 1957,
+        "interaction_share": 0.004302391741135291
+      },
+      "<2": {
+        "item_count": 835,
+        "interaction_share": 0.0009015049194097788
+      }
+    },
+    "long_tail_ratio": 0.010819138679527418,
+    "popularity_bias_score": 0.34954088027906705,
+    "dominant_items": [],
+    "item_entropy_bits": 11.205540846698288,
+    "item_gini": 0.7762990593610624,
+    "personalization_metrics": {
+      "unique_items_last_100": {
+        "avg": 92.97449832775919,
+        "median": 96.0,
+        "min": 4,
+        "max": 100
+      },
+      "category_diversity_last_100": null,
+      "recent_30d_interaction_ratio": 1.0,
+      "item_entropy_bits": 11.205540846698288,
+      "item_gini": 0.7762990593610624
+    },
+    "temporal_stats": {
+      "min_timestamp": "1970-01-01T00:00:01.592872451",
+      "max_timestamp": "1970-01-01T00:00:01.599694332",
+      "recent_30d_ratio": 1.0,
+      "timespan_days": 7.894675925925926e-08
+    },
+    "transformations": [
+      {
+        "applied": true,
+        "max_sequence_length": 150,
+        "removed_interactions": 11454456,
+        "affected_users": 7175,
+        "type": "sequence_trim"
+      },
+      {
+        "applied": true,
+        "head_percent": 0.01,
+        "keep_probability": 0.3,
+        "removed_interactions": 150121,
+        "affected_items": 108,
+        "affected_users": 7090,
+        "head_items_considered": 108,
+        "type": "head_downsampling"
+      }
+    ]
+  },
+  "transformations": [
+    {
+      "applied": true,
+      "max_sequence_length": 150,
+      "removed_interactions": 11454456,
+      "affected_users": 7175,
+      "type": "sequence_trim"
+    },
+    {
+      "applied": true,
+      "head_percent": 0.01,
+      "keep_probability": 0.3,
+      "removed_interactions": 150121,
+      "affected_items": 108,
+      "affected_users": 7090,
+      "head_items_considered": 108,
+      "type": "head_downsampling"
+    }
+  ],
+  "most_common_recommendations": [
+    [
+      "9637",
+      1668
+    ],
+    [
+      "8194",
+      1417
+    ],
+    [
+      "2928",
+      1279
+    ],
+    [
+      "7513",
+      929
+    ],
+    [
+      "9495",
+      860
+    ],
+    [
+      "6065",
+      832
+    ],
+    [
+      "6880",
+      772
+    ],
+    [
+      "10239",
+      660
+    ],
+    [
+      "5247",
+      592
+    ],
+    [
+      "322",
+      552
+    ]
+  ],
+  "most_common_targets": [
+    [
+      "6630",
+      98
+    ],
+    [
+      "1772",
+      84
+    ],
+    [
+      "5076",
+      77
+    ],
+    [
+      "1788",
+      74
+    ],
+    [
+      "9441",
+      71
+    ],
+    [
+      "9466",
+      70
+    ],
+    [
+      "3478",
+      52
+    ],
+    [
+      "5063",
+      51
+    ],
+    [
+      "5108",
+      47
+    ],
+    [
+      "6634",
+      45
+    ]
+  ]
+}

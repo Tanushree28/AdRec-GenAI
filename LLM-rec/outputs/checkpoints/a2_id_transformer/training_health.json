@@ -1,14 +1,14 @@
 {
-  "score": 25.9086063801958,
-  "label": "Critical",
+  "score": 47.02847991615001,
+  "label": "Poor",
   "components": {
     "loss_curve": {
-      "value": 1.5070370038350411,
-      "score": 0.1460825104384411
+      "value": 7.107770233050637,
+      "score": 0.8344407576871495
     },
     "hit_rate": {
-      "value": 0.002458764470853396,
-      "score": 0.01229382235426698
+      "value": 0.9384994386247942,
+      "score": 1.0
     },
     "ndcg": {
       "value": 0.0027998041158055265,
@@ -19,21 +19,21 @@
       "score": 0.21160204388337842
     },
     "personalization": {
-      "value": 100.0,
-      "score": 0.6058010219416892
+      "value": 92.97449832775919,
+      "score": 0.5706735135804851
     },
     "popularity_bias": {
-      "value": 0.1882369690898829,
-      "score": 0.8117630309101171
+      "value": 0.34954088027906705,
+      "score": 0.650459119720933
     },
     "long_tail_strength": {
-      "value": 0.012060996506785581,
-      "score": 0.012060996506785581
+      "value": 0.010819138679527418,
+      "score": 0.010819138679527418
     }
   },
   "issues": {
     "popularity_collapse": true,
-    "underfitting": true,
+    "underfitting": false,
     "overfitting": false,
     "insufficient_negative_sampling": false,
     "too_long_sequences": false,
@@ -43,21 +43,20 @@
     "weak_ndcg": true
   },
   "actionable_next_steps": [
-    "Downsample the top 1% most popular items or apply popularity-aware reweighting to break popularity collapse.",
-    "Train for 20\u201340 epochs and increase hidden_units to 128\u2013256 for more capacity."
+    "Downsample the top 1% most popular items or apply popularity-aware reweighting to break popularity collapse."
   ],
   "best_epoch": {
-    "epoch": 5,
+    "epoch": 40,
     "phase": "epoch_summary",
-    "train_loss": 9.452494907379151,
-    "train_top1_acc": 0.00039832929313621723,
-    "train_hit_rate@5": 0.0011437741131482809,
-    "train_hit_rate@10": 0.0024582607804977978,
-    "valid_loss": 8.809304078420004,
-    "valid_top1_acc": 0.00025612129904722876,
-    "valid_hit_rate@5": 0.0014342792746644812,
-    "valid_hit_rate@10": 0.002458764470853396,
-    "time": 1776650122.9304059
+    "train_loss": 4.1108060591291675,
+    "train_top1_acc": 0.37184672325138945,
+    "train_hit_rate@5": 0.5383288569998815,
+    "train_hit_rate@10": 0.6112987330082653,
+    "valid_loss": 1.4102343916893005,
+    "valid_top1_acc": 0.7022313301867253,
+    "valid_hit_rate@5": 0.902560524967571,
+    "valid_hit_rate@10": 0.9384994386247942,
+    "time": 1785272391.4191265
   },
   "eval_metrics": {
     "users_evaluated": 1411,

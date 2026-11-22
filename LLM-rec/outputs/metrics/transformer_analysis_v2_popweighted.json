@@ -1,0 +1,143 @@
+{
+  "protocol": {
+    "maxlen": 150,
+    "topk": 10,
+    "head_percent": 0.2,
+    "num_items": 10727,
+    "users_evaluated": 7176
+  },
+  "results": {
+    "popularity": {
+      "users_evaluated": 7176,
+      "hit_rate@10": 0.05866778149386845,
+      "ndcg@10": 0.02943015452359667,
+      "hit_rate_ci95": [
+        0.05337235228539576,
+        0.0641025641025641
+      ],
+      "head_users": 6213,
+      "head_hit_rate@10": 0.06776114598422663,
+      "head_ndcg@10": 0.03399175742174951,
+      "tail_users": 963,
+      "tail_hit_rate@10": 0.0,
+      "tail_ndcg@10": 0.0
+    },
+    "random": {
+      "users_evaluated": 7176,
+      "hit_rate@10": 0.0009503901895206243,
+      "ndcg@10": 0.00043990735834670036,
+      "hit_rate_ci95": [
+        0.0008821070234113713,
+        0.0010256410256410256
+      ],
+      "head_users": 6213,
+      "head_hit_rate@10": 0.0009898599710284888,
+      "head_ndcg@10": 0.0004559780483376835,
+      "tail_users": 963,
+      "tail_hit_rate@10": 0.0006957424714434061,
+      "tail_ndcg@10": 0.0003362238724547185,
+      "note": "averaged over 100 draws"
+    },
+    "A2_ID_Transformer": {
+      "users_evaluated": 7176,
+      "hit_rate@10": 0.0039018952062430325,
+      "ndcg@10": 0.0016873768331554025,
+      "hit_rate_ci95": [
+        0.002508361204013378,
+        0.005295429208472687
+      ],
+      "head_users": 6213,
+      "head_hit_rate@10": 0.0043457267020762915,
+      "head_ndcg@10": 0.0018866511101703891,
+      "tail_users": 963,
+      "tail_hit_rate@10": 0.0010384215991692627,
+      "tail_ndcg@10": 0.0004017163107316112
+    },
+    "B2_LLM_Transformer": {
+      "users_evaluated": 7176,
+      "hit_rate@10": 0.0013935340022296545,
+      "ndcg@10": 0.000699880602265397,
+      "hit_rate_ci95": [
+        0.0005574136008918618,
+        0.0023690078037904125
+      ],
+      "head_users": 6213,
+      "head_hit_rate@10": 0.0014485755673587638,
+      "head_ndcg@10": 0.0007575854378031162,
+      "tail_users": 963,
+      "tail_hit_rate@10": 0.0010384215991692627,
+      "tail_ndcg@10": 0.0003275855418335709
+    },
+    "B2_Gen_LLM_Transformer": {
+      "users_evaluated": 7176,
+      "hit_rate@10": 0.0015328874024526198,
+      "ndcg@10": 0.0007323485154342125,
+      "hit_rate_ci95": [
+        0.0006967670011148272,
+        0.002508361204013378
+      ],
+      "head_users": 6213,
+      "head_hit_rate@10": 0.0016095284081764044,
+      "head_ndcg@10": 0.0007950857991260551,
+      "tail_users": 963,
+      "tail_hit_rate@10": 0.0010384215991692627,
+      "tail_ndcg@10": 0.0003275855418335709
+    }
+  },
+  "significance_paired_bootstrap_hit_rate": {
+    "A2_ID_Transformer_vs_B2_LLM_Transformer": {
+      "mean_diff": -0.002508361204013378,
+      "ci95": [
+        -0.004180602006688963,
+        -0.0008361204013377925
+      ],
+      "p_value_approx": 0.0048,
+      "significant_at_0.05": true
+    },
+    "B2_LLM_Transformer_vs_B2_Gen_LLM_Transformer": {
+      "mean_diff": 0.00013935340022296528,
+      "ci95": [
+        -0.00041806020066889637,
+        0.0006967670011148272
+      ],
+      "p_value_approx": 0.8444,
+      "significant_at_0.05": false
+    },
+    "A2_ID_Transformer_vs_B2_Gen_LLM_Transformer": {
+      "mean_diff": -0.002369007803790413,
+      "ci95": [
+        -0.004041248606465998,
+        -0.000696767001114827
+      ],
+      "p_value_approx": 0.008,
+      "significant_at_0.05": true
+    },
+    "popularity_vs_A2_ID_Transformer": {
+      "mean_diff": -0.054765886287625416,
+      "ci95": [
+        -0.06034002229654404,
+        -0.04933110367892976
+      ],
+      "p_value_approx": 0.0,
+      "significant_at_0.05": true
+    },
+    "popularity_vs_B2_Gen_LLM_Transformer": {
+      "mean_diff": -0.05713489409141583,
+      "ci95": [
+        -0.06256967670011149,
+        -0.051700111482720176
+      ],
+      "p_value_approx": 0.0,
+      "significant_at_0.05": true
+    },
+    "random_vs_A2_ID_Transformer": {
+      "mean_diff": 0.0029515050167224083,
+      "ci95": [
+        0.0015635103121516166,
+        0.004451052118171681
+      ],
+      "p_value_approx": 0.0,
+      "significant_at_0.05": true
+    }
+  }
+}

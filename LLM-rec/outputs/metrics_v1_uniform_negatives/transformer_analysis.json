@@ -1,0 +1,143 @@
+{
+  "protocol": {
+    "maxlen": 150,
+    "topk": 10,
+    "head_percent": 0.2,
+    "num_items": 10727,
+    "users_evaluated": 7176
+  },
+  "results": {
+    "popularity": {
+      "users_evaluated": 7176,
+      "hit_rate@10": 0.05866778149386845,
+      "ndcg@10": 0.02943015452359667,
+      "hit_rate_ci95": [
+        0.05337235228539576,
+        0.0641025641025641
+      ],
+      "head_users": 6213,
+      "head_hit_rate@10": 0.06776114598422663,
+      "head_ndcg@10": 0.03399175742174951,
+      "tail_users": 963,
+      "tail_hit_rate@10": 0.0,
+      "tail_ndcg@10": 0.0
+    },
+    "random": {
+      "users_evaluated": 7176,
+      "hit_rate@10": 0.0009503901895206243,
+      "ndcg@10": 0.00043990735834670036,
+      "hit_rate_ci95": [
+        0.0008821070234113713,
+        0.0010256410256410256
+      ],
+      "head_users": 6213,
+      "head_hit_rate@10": 0.0009898599710284888,
+      "head_ndcg@10": 0.0004559780483376835,
+      "tail_users": 963,
+      "tail_hit_rate@10": 0.0006957424714434061,
+      "tail_ndcg@10": 0.0003362238724547185,
+      "note": "averaged over 100 draws"
+    },
+    "A2_ID_Transformer": {
+      "users_evaluated": 7176,
+      "hit_rate@10": 0.011148272017837236,
+      "ndcg@10": 0.004839492821706623,
+      "hit_rate_ci95": [
+        0.008639910813823858,
+        0.013517279821627648
+      ],
+      "head_users": 6213,
+      "head_hit_rate@10": 0.012876227265411235,
+      "head_ndcg@10": 0.005589602525119383,
+      "tail_users": 963,
+      "tail_hit_rate@10": 0.0,
+      "tail_ndcg@10": 0.0
+    },
+    "B2_LLM_Transformer": {
+      "users_evaluated": 7176,
+      "hit_rate@10": 0.011566332218506132,
+      "ndcg@10": 0.0056860808186904,
+      "hit_rate_ci95": [
+        0.00919732441471572,
+        0.01407469342251951
+      ],
+      "head_users": 6213,
+      "head_hit_rate@10": 0.013198132947046515,
+      "head_ndcg@10": 0.006505144559421821,
+      "tail_users": 963,
+      "tail_hit_rate@10": 0.0010384215991692627,
+      "tail_ndcg@10": 0.0004017163107316112
+    },
+    "B2_Gen_LLM_Transformer": {
+      "users_evaluated": 7176,
+      "hit_rate@10": 0.013099219620958752,
+      "ndcg@10": 0.00632491481231531,
+      "hit_rate_ci95": [
+        0.0105873745819398,
+        0.01588628762541806
+      ],
+      "head_users": 6213,
+      "head_hit_rate@10": 0.01496861419604056,
+      "head_ndcg@10": 0.007247928779344381,
+      "tail_users": 963,
+      "tail_hit_rate@10": 0.0010384215991692627,
+      "tail_ndcg@10": 0.00036989323687229716
+    }
+  },
+  "significance_paired_bootstrap_hit_rate": {
+    "A2_ID_Transformer_vs_B2_LLM_Transformer": {
+      "mean_diff": 0.00041806020066889604,
+      "ci95": [
+        -0.00306577480490524,
+        0.003762541806020066
+      ],
+      "p_value_approx": 0.8156,
+      "significant_at_0.05": false
+    },
+    "B2_LLM_Transformer_vs_B2_Gen_LLM_Transformer": {
+      "mean_diff": 0.00153288740245262,
+      "ci95": [
+        0.00041806020066889604,
+        0.002647714604236344
+      ],
+      "p_value_approx": 0.0076,
+      "significant_at_0.05": true
+    },
+    "A2_ID_Transformer_vs_B2_Gen_LLM_Transformer": {
+      "mean_diff": 0.001950947603121516,
+      "ci95": [
+        -0.001672240802675586,
+        0.005434782608695652
+      ],
+      "p_value_approx": 0.3008,
+      "significant_at_0.05": false
+    },
+    "popularity_vs_A2_ID_Transformer": {
+      "mean_diff": -0.047519509476031216,
+      "ci95": [
+        -0.05337235228539577,
+        -0.04166666666666667
+      ],
+      "p_value_approx": 0.0,
+      "significant_at_0.05": true
+    },
+    "popularity_vs_B2_Gen_LLM_Transformer": {
+      "mean_diff": -0.045568561872909696,
+      "ci95": [
+        -0.051564241917502786,
+        -0.039437012263099216
+      ],
+      "p_value_approx": 0.0,
+      "significant_at_0.05": true
+    },
+    "random_vs_A2_ID_Transformer": {
+      "mean_diff": 0.010197881828316612,
+      "ci95": [
+        0.007908235785953177,
+        0.012696662486064658
+      ],
+      "p_value_approx": 0.0,
+      "significant_at_0.05": true
+    }
+  }
+}

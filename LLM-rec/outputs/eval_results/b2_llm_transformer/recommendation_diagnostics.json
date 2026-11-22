@@ -1,0 +1,127 @@
+{
+  "hit_rate@k": 0.0013935340022296545,
+  "ndcg@k": 0.000699880602265397,
+  "catalog_coverage": 0.7123415361670395,
+  "zero_hit_rate": 0.9986064659977704,
+  "average_hit_rank": 5.2,
+  "recommendation_entropy_bits": 11.79526976752936,
+  "recommendation_gini": 0.6195880806853635,
+  "unique_recommended_ratio": 0.7123415361670395,
+  "issues": {
+    "popularity_collapse": false,
+    "underfitting": true,
+    "poor_diversity": false,
+    "too_long_sequences": false,
+    "insufficient_negative_sampling": false,
+    "personalization_gap": true,
+    "stale_behavior": false,
+    "popularity_bias": false
+  },
+  "actionable_next_steps": [
+    "Add user embeddings or switch to DuoRec for personalization and apply user-level regularization.",
+    "Train for 20\u201340 epochs with hidden_units=128\u2013256 to raise hit@10 and NDCG."
+  ],
+  "top_recommendations": [
+    [
+      "9481",
+      503
+    ],
+    [
+      "7472",
+      440
+    ],
+    [
+      "10056",
+      421
+    ],
+    [
+      "8812",
+      419
+    ],
+    [
+      "10246",
+      408
+    ],
+    [
+      "5456",
+      399
+    ],
+    [
+      "3621",
+      346
+    ],
+    [
+      "8841",
+      325
+    ],
+    [
+      "84",
+      306
+    ],
+    [
+      "6832",
+      292
+    ]
+  ],
+  "top_ground_truth": [
+    [
+      "6630",
+      98
+    ],
+    [
+      "1772",
+      84
+    ],
+    [
+      "5076",
+      77
+    ],
+    [
+      "1788",
+      74
+    ],
+    [
+      "9441",
+      71
+    ],
+    [
+      "9466",
+      70
+    ],
+    [
+      "3478",
+      52
+    ],
+    [
+      "5063",
+      51
+    ],
+    [
+      "5108",
+      47
+    ],
+    [
+      "6634",
+      45
+    ]
+  ],
+  "transformations": [
+    {
+      "applied": true,
+      "max_sequence_length": 150,
+      "removed_interactions": 11454456,
+      "affected_users": 7175,
+      "type": "sequence_trim"
+    },
+    {
+      "applied": true,
+      "head_percent": 0.01,
+      "keep_probability": 0.3,
+      "removed_interactions": 150121,
+      "affected_items": 108,
+      "affected_users": 7090,
+      "head_items_considered": 108,
+      "type": "head_downsampling"
+    }
+  ]
+}

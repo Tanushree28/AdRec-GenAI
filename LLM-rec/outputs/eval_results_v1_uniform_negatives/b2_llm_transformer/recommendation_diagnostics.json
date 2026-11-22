@@ -1,0 +1,128 @@
+{
+  "hit_rate@k": 0.011566332218506132,
+  "ndcg@k": 0.0056860808186904015,
+  "catalog_coverage": 0.3769574944071588,
+  "zero_hit_rate": 0.9884336677814939,
+  "average_hit_rank": 4.807228915662651,
+  "recommendation_entropy_bits": 10.647618013840798,
+  "recommendation_gini": 0.6773970094291666,
+  "unique_recommended_ratio": 0.3769574944071588,
+  "issues": {
+    "popularity_collapse": false,
+    "underfitting": true,
+    "poor_diversity": true,
+    "too_long_sequences": false,
+    "insufficient_negative_sampling": false,
+    "personalization_gap": true,
+    "stale_behavior": false,
+    "popularity_bias": false
+  },
+  "actionable_next_steps": [
+    "Downsample the top 1% items and add diversity-promoting re-ranking to avoid repeating the same ads.",
+    "Add user embeddings or switch to DuoRec for personalization and apply user-level regularization.",
+    "Train for 20\u201340 epochs with hidden_units=128\u2013256 to raise hit@10 and NDCG."
+  ],
+  "top_recommendations": [
+    [
+      "1701",
+      741
+    ],
+    [
+      "6233",
+      601
+    ],
+    [
+      "1348",
+      579
+    ],
+    [
+      "1281",
+      572
+    ],
+    [
+      "3037",
+      558
+    ],
+    [
+      "1291",
+      526
+    ],
+    [
+      "9150",
+      504
+    ],
+    [
+      "4692",
+      502
+    ],
+    [
+      "1397",
+      470
+    ],
+    [
+      "5027",
+      443
+    ]
+  ],
+  "top_ground_truth": [
+    [
+      "6630",
+      98
+    ],
+    [
+      "1772",
+      84
+    ],
+    [
+      "5076",
+      77
+    ],
+    [
+      "1788",
+      74
+    ],
+    [
+      "9441",
+      71
+    ],
+    [
+      "9466",
+      70
+    ],
+    [
+      "3478",
+      52
+    ],
+    [
+      "5063",
+      51
+    ],
+    [
+      "5108",
+      47
+    ],
+    [
+      "6634",
+      45
+    ]
+  ],
+  "transformations": [
+    {
+      "applied": true,
+      "max_sequence_length": 150,
+      "removed_interactions": 11454456,
+      "affected_users": 7175,
+      "type": "sequence_trim"
+    },
+    {
+      "applied": true,
+      "head_percent": 0.01,
+      "keep_probability": 0.3,
+      "removed_interactions": 150121,
+      "affected_items": 108,
+      "affected_users": 7090,
+      "head_items_considered": 108,
+      "type": "head_downsampling"
+    }
+  ]
+}

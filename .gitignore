@@ -38,3 +38,10 @@ Thumbs.db
 # Logs
 *.log
 logs/
+
+# Training checkpoint weights (regenerate by retraining; too large for git)
+ckpt_path/
+
+# Colab export staging area — holds the v1 uniform-negative checkpoints that
+# back the paper's main results. Kept on disk, never committed.
+From drive/

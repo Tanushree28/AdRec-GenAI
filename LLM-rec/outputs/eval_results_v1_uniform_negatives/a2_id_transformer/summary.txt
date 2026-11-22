@@ -1,0 +1,42 @@
+KuaiRec Evaluation Summary
+Dataset directory: /Users/tanushreenepal/Desktop/AdRec-GenAI/kuairec/data
+Users evaluated: 7176 | Hits: 80 | Top-10 hit rate: 0.0111
+Top-10 NDCG: 0.0048
+Unique items recommended: 2971 (coverage 27.69% of catalog)
+Zero-hit users: 98.89%
+Recommendation entropy/Gini: 10.64 bits / 0.60
+Average rank when correct item found: 5.46
+Evaluation preprocessing: sequences trimmed to last 150 items; head-item downsampling enabled for top 1.00% (keep_prob=0.30).
+Applied preprocessing details:
+  - Trimmed 7175 users, removed 11454456 interactions.
+  - Downsampled head items (keep_prob=0.3, removed 150121 interactions).
+
+Most recommended items (top 10):
+  5066: recommended 248 times
+  1701: recommended 207 times
+  7643: recommended 193 times
+  1750: recommended 164 times
+  1697: recommended 162 times
+  6552: recommended 156 times
+  9150: recommended 154 times
+  5076: recommended 154 times
+  5029: recommended 147 times
+  6601: recommended 147 times
+
+Most common ground-truth targets (top 5):
+  6630: appeared 98 times
+  1772: appeared 84 times
+  5076: appeared 77 times
+  1788: appeared 74 times
+  9441: appeared 71 times
+
+Sequence length stats (avg/median/min/max): 129.07 / 129.00 / 88 / 150
+
+Recommendation issues detected: popularity collapse, underfitting, poor diversity, personalization gap
+
+Actionable next steps:
+- Downsample the top 1% items and add diversity-promoting re-ranking to avoid repeating the same ads.
+- Add user embeddings or switch to DuoRec for personalization and apply user-level regularization.
+- Train for 20–40 epochs with hidden_units=128–256 to raise hit@10 and NDCG.
+
+Recommendation diagnostics JSON: /Users/tanushreenepal/Desktop/AdRec-GenAI/LLM-rec/outputs/eval_results/a2_id_transformer/recommendation_diagnostics.json
